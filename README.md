@@ -10,7 +10,7 @@ My bots for [CodinGame](https://www.codingame.com/) contests and multiplayer gam
 | Spring Challenge 2023 | Contest | 2023 | C++ | [contests/spring-challenge-2023](contests/spring-challenge-2023) |
 | Fall Challenge 2023: Seabed Security | Contest | 2023 | Python | [contests/fall-challenge-2023-seabed-security](contests/fall-challenge-2023-seabed-security) |
 | Spring Challenge 2026 | Contest | 2026 | Python | [contests/spring-challenge-2026](contests/spring-challenge-2026) |
-| Fall Challenge 2026 | Contest | 2026 | | [contests/fall-challenge-2026](https://github.com/simonmtr/codingame-fall-challenge-2026) (own repo, included as a submodule) |
+| Fall Challenge 2026 | Contest | 2026 | C++ | [contests/fall-challenge-2026](https://github.com/simonmtr/codingame-fall-challenge-2026) (own repo, included as a submodule) |
 | Code à la Mode | Multiplayer | | Python | [games/code-a-la-mode](games/code-a-la-mode) |
 | Code Royale | Multiplayer | | Python | [games/code-royale](games/code-royale) |
 | Coders of the Caribbean | Multiplayer | | C++ | [games/coders-of-the-caribbean](games/coders-of-the-caribbean) |
