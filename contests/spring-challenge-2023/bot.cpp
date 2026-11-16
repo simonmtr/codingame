@@ -23,7 +23,7 @@ vector<pair<int, int>> DijkstraSP(vector<vector<pair<int, int>>> &adjList, int &
     int n = adjList.size();
     for (int i = 0; i < n; i++)
     {
-        dist.push_back(make_pair(100007, i)); // Define "infinity" as necessary by constraints.
+        dist.push_back(make_pair(1000000007, i)); // Define "infinity" as necessary by constraints.
     }
 
     // Create a PQ.
@@ -323,12 +323,6 @@ int main()
 
         while (target_route.size() < my_ants_total)
         {
-            // cerr << "WHILE " << my_ants_total << " " << target_route.size() << endl;
-            // 1. no target_route -> target cell has to be closest to home base
-            // 2. find nearest cell to route to
-            // 3. find shortest path from my base or one of the cells in current route
-            // 4. add this path to target_route
-
             // first turn
             if (target_route.size() == 0)
             {
@@ -348,11 +342,16 @@ int main()
             // cerr << "finding next step" << endl;
 
             // 2.
-            vector<pair<int, int>> last_cell_dist = DijkstraSP(adjList, target_route.at(0));
             int nearest_cell_index = my_base;
             Cell nearest_cell = Cell();
             int start_to_nearest_cell_index = 10000;
             int temp_min_distance = 10000;
+            // TODO: FOR EACH CELL IN THE TARGET_ROUTE, DO THE FOLLOWING
+            // for (int i = 0; i < target_route.size(); i++)
+            // {
+            // cerr << i << endl;
+            vector<pair<int, int>> last_cell_dist = DijkstraSP(adjList, target_route.at(0));
+
             for (int i = 0; i < egg_cells.size(); i++)
             {
                 bool already_visited = find(target_route.begin(), target_route.end(), egg_cells.at(i).index) != target_route.end(); // TODO
@@ -414,6 +413,8 @@ int main()
                     }
                 }
             }
+            // }
+
             if (start_to_nearest_cell_index != 10000)
             {
                 for (int i = 0; i < nearest_cell.route_to_home_base.size(); i++)
