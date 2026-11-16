@@ -118,12 +118,14 @@ struct sort_list_dthb
         // cerr << "same size" << endl;
         //     return (struct1.distance_to_home_base > struct2.distance_to_home_base);
         // // }
-        return (struct1.initial_resources < struct2.initial_resources);
+        // return (struct1.initial_resources < struct2.initial_resources);
+        return (struct1.distance_to_home_base < struct2.distance_to_home_base);
     }
 };
 
 int main()
 {
+    int roundcounter = 0;
     vector<Cell> crystal_cells = {};
     vector<int> crystal_indexes = {};
     vector<Cell> egg_cells = {};
@@ -481,6 +483,7 @@ int main()
             }
         }
         // printstring = "LINE " + to_string(my_base) + " " + to_string(sample_cell.index) + " " + to_string(max_ants_per_field);
+
         std::cout << printstring << endl;
         // cout << "LINE " << my_base << " " << sample_cell.index << " 10" << endl;
     }
