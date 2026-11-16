@@ -129,8 +129,8 @@ int main()
     vector<Cell> egg_cells = {};
     vector<int> egg_indexes = {};
     int my_base;
-    int max_resources = 0;
     vector<vector<pair<int, int>>> adjList;
+    int max_resources_start = 0;
 
     int number_of_cells; // amount of hexagonal cells in this map
     cin >> number_of_cells;
@@ -155,7 +155,7 @@ int main()
         int neigh_4;
         int neigh_5;
         cin >> type >> initial_resources >> neigh_0 >> neigh_1 >> neigh_2 >> neigh_3 >> neigh_4 >> neigh_5;
-
+        max_resources_start += initial_resources;
         if (neigh_0 != -1)
         {
             adjList[i].push_back(make_pair(neigh_0, 1));
@@ -185,7 +185,6 @@ int main()
         {
             crystal_cells.push_back(Cell(i, type, initial_resources, 0, 0, {}));
             crystal_indexes.push_back(i);
-            max_resources += initial_resources;
         }
         else if (type == 1)
         {
@@ -233,19 +232,18 @@ int main()
     // game loop
     while (1)
     {
+        vector<int> target_route;
+
+        // sorting cells to nearest to base
         std::sort(egg_cells.begin(), egg_cells.end(), sort_list_dthb());
-        cerr << "eggcells index sorted:" << endl;
-        for (int i = 0; i < egg_cells.size(); i++)
-        {
-            cerr << "index of list: " << i << " - cell: " << egg_cells.at(i).index << " - dth: " << egg_cells.at(i).distance_to_home_base << endl;
-        }
         std::sort(crystal_cells.begin(), crystal_cells.end(), sort_list_dthb());
 
-        Cell sample_cell = Cell();
         Cell best_crystal_cell = Cell();
         Cell best_egg_cell = Cell();
         int my_ants_total = 0;
         int opp_ants_total = 0;
+        int max_crystal_resources_left = 0;
+
         for (int i = 0; i < number_of_cells; i++)
         {
             int resources; // the current amount of eggs/crystals on this cell
@@ -253,101 +251,237 @@ int main()
             int opp_ants;  // the amount of opponent ants on this cell
             cin >> resources >> my_ants >> opp_ants;
             cin.ignore();
+
             my_ants_total = my_ants_total + my_ants;
             opp_ants_total = opp_ants_total + opp_ants;
-            // TODO: optimize with find_if
+
+            // TO OPTIMIZE: optimize with find_if
             if (find(egg_indexes.begin(), egg_indexes.end(), i) != egg_indexes.end())
             {
-                // cerr << " found " << i << "in eggcells" << endl;
                 for (int j = 0; j < egg_cells.size(); j++)
                 {
                     if (egg_cells.at(j).index == i)
                     {
-                        // if (resources == 0)
-                        // {
-                        //     egg_cells.erase(egg_cells.begin() + j);
-                        // }
-                        // else
-                        // {
-                        egg_cells.at(j).initial_resources = resources;
-                        // }
+                        if (resources == 0)
+                        {
+                            // cerr << "EMPTY EGG " << i << endl;
+                            int shiftindex = j;
+                            while (egg_cells.back().index != i)
+                            {
+                                std::swap(egg_cells.at(shiftindex), egg_cells.at(shiftindex + 1));
+                                shiftindex++;
+                            }
+                            egg_cells.pop_back();
+                        }
+                        else
+                        {
+                            egg_cells.at(j).initial_resources = resources;
+                        }
                     }
                 }
             }
             if (find(crystal_indexes.begin(), crystal_indexes.end(), i) != crystal_indexes.end())
             {
-                // cerr << " found " << i << "in eggcells" << endl;
                 for (int j = 0; j < crystal_cells.size(); j++)
                 {
                     if (crystal_cells.at(j).index == i)
                     {
-                        // if (resources == 0)
-                        // {
-                        //     crystal_cells.erase(crystal_cells.begin() + j);
-                        // }
-                        // else
-                        // {
-                        crystal_cells.at(j).initial_resources = resources;
-                        // }
+                        max_crystal_resources_left += resources;
+                        if (resources == 0)
+                        {
+                            // cerr << "EMPTY CRYSTAL" << i << endl;
+                            int shiftindex = j;
+                            while (crystal_cells.back().index != i)
+                            {
+                                std::swap(crystal_cells.at(shiftindex), crystal_cells.at(shiftindex + 1));
+                                shiftindex++;
+                            }
+                            crystal_cells.pop_back();
+                        }
+                        else
+                        {
+                            crystal_cells.at(j).initial_resources = resources;
+                        }
                     }
                 }
             }
         }
 
         /* chooosing logic */
+        Cell sample_cell = Cell();
         /*-----------------*/
+
+        // set sample cell
         bool enemy_ants_much_higher_than_mine = my_ants_total <= opp_ants_total;
-        cerr << "ANTS: " << enemy_ants_much_higher_than_mine << " - " << opp_ants_total << " - " << my_ants_total << endl;
-        if (egg_cells.size() != 0 && enemy_ants_much_higher_than_mine)
+        bool egg_focus = max_resources_start > 300;
+        egg_focus = true;
+        vector<int> visited_end_nodes;
+
+        int max_ants_per_field = 1; // gets changed once we have route to all important nodes
+
+        while (target_route.size() < my_ants_total)
         {
-            sample_cell = egg_cells.back();
-        }
-        else
-        {
-            cerr << "EGGCELLS EMPTY" << endl;
-            sample_cell = crystal_cells.back();
+            cerr << "WHILE " << my_ants_total << " " << target_route.size() << endl;
+            // 1. no target_route -> target cell has to be closest to home base
+            // 2. find nearest cell to route to
+            // 3. find shortest path from my base or one of the cells in current route
+            // 4. add this path to target_route
+
+            // first turn
+            if (target_route.size() == 0)
+            {
+                if (egg_cells.size() != 0 && enemy_ants_much_higher_than_mine && egg_focus)
+                {
+                    sample_cell = egg_cells.at(0); // closest egg to my base
+                }
+                else
+                {
+                    sample_cell = crystal_cells.at(0); // closest crystal to my base
+                }
+                target_route = sample_cell.route_to_home_base;
+                visited_end_nodes.push_back(target_route.at(0));
+                cerr << "first step to " << target_route.at(0) << endl;
+                continue;
+            }
+            cerr << "finding next step" << endl;
+
+            // 2.
+            vector<pair<int, int>> last_cell_dist = DijkstraSP(adjList, target_route.at(0));
+            int nearest_cell_index = my_base;
+            Cell nearest_cell = Cell();
+            int start_to_nearest_cell_index = 10000;
+            int temp_min_distance = 10000;
+            for (int i = 0; i < egg_cells.size(); i++)
+            {
+                bool already_visited = find(target_route.begin(), target_route.end(), egg_cells.at(i).index) != target_route.end(); // TODO
+                cerr << "already visited:" << egg_cells.at(i).index << " - " << already_visited << endl;
+                if (egg_cells.at(i).index != target_route.at(0) && !already_visited)
+                {
+                    pair<int, vector<int>> distance_path = PrintShortestPath_both(last_cell_dist, target_route.at(0), egg_cells.at(i).index);
+                    if (distance_path.first != 0 && distance_path.first < temp_min_distance)
+                    {
+                        nearest_cell_index = egg_cells.at(i).index;
+                        nearest_cell = egg_cells.at(i);
+                        start_to_nearest_cell_index = target_route.at(0);
+                        temp_min_distance = distance_path.first;
+                    }
+                }
+                pair<int, vector<int>> distance_path_home = PrintShortestPath_both(home_base_dist, my_base, egg_cells.at(i).index);
+                if (distance_path_home.first != 0 && distance_path_home.first < temp_min_distance && !already_visited)
+                {
+                    nearest_cell_index = egg_cells.at(i).index;
+                    nearest_cell = egg_cells.at(i);
+                    start_to_nearest_cell_index = my_base;
+                    temp_min_distance = distance_path_home.first;
+                }
+            }
+            for (int i = 0; i < crystal_cells.size(); i++)
+            {
+                bool already_visited = find(target_route.begin(), target_route.end(), crystal_cells.at(i).index) != target_route.end();
+                if (crystal_cells.at(i).index != target_route.at(0) && !already_visited)
+                {
+                    pair<int, vector<int>> distance_path = PrintShortestPath_both(last_cell_dist, target_route.at(0), crystal_cells.at(i).index);
+                    if (distance_path.first != 0 && distance_path.first < temp_min_distance)
+                    {
+                        nearest_cell_index = crystal_cells.at(i).index;
+                        nearest_cell = crystal_cells.at(i);
+                        start_to_nearest_cell_index = target_route.at(0);
+                        temp_min_distance = distance_path.first;
+                    }
+                }
+                pair<int, vector<int>> distance_path_home2 = PrintShortestPath_both(home_base_dist, my_base, crystal_cells.at(i).index);
+                if (distance_path_home2.first != 0 && distance_path_home2.first < temp_min_distance && !already_visited)
+                {
+                    nearest_cell_index = crystal_cells.at(i).index;
+                    nearest_cell = crystal_cells.at(i);
+                    start_to_nearest_cell_index = my_base;
+                    temp_min_distance = distance_path_home2.first;
+                }
+            }
+            if (start_to_nearest_cell_index != 10000)
+            {
+                for (int i = 0; i < nearest_cell.route_to_home_base.size(); i++)
+                {
+                    target_route.push_back(nearest_cell.route_to_home_base.at(i));
+                }
+                cerr << "going to" << nearest_cell.index << " from " << start_to_nearest_cell_index << endl;
+                cerr << "second: going to" << nearest_cell.index << " from " << start_to_nearest_cell_index << endl;
+            }
+            else
+            {
+                // all important nodes visited
+                // -> don't change the routes but increase the weights to max
+                int max_ants_per_field = my_ants_total / target_route.size();
+                break;
+            }
         }
 
-        // will lead to error for one turn when 2 cells get to 0 at same turn
-        // if (sample_cell.type == 1)
+        /* WHAT DOES THIS CODE DO????
+        IS IT NEEDED???*/
+        // // check if current route is in target route
+        // if (target_route.size() == 0)
+        // { // first turn
+        //     target_route = sample_cell.route_to_home_base;
+        // }
+        // else if (target_route.at(0) == sample_cell.route_to_home_base.at(0))
         // {
-        //     egg_cells.pop_back();
-
-        //     if (egg_cells.size() != 0 && enemy_ants_much_higher_than_mine)
-        //     {
-        //         sample_cell = egg_cells.back();
-        //     }
-        //     else
-        //     {
-        //         sample_cell = crystal_cells.back();
-        //     }
+        //     cerr << "route in target route" << endl;
         // }
         // else
         // {
-        //     crystal_cells.pop_back();
-        //     sample_cell = crystal_cells.back();
+        //     cerr << "route NOT in target route" << endl;
+        //     vector<int> temp_route = sample_cell.route_to_home_base;
+        //     for (int i = 0; i < target_route.size(); i++)
+        //     {
+        //         temp_route.push_back(target_route.at(i));
+        //     }
+        //     target_route = temp_route;
+        //     // cerr << target_route.at(0) << " - " << sample_cell.route_to_home_base.at(0) << endl;
         // }
 
-        // Write an action using cout. DON'T FORGET THE "<< endl"
-        // To debug: cerr << "Debug messages..." << endl;
-        // WAIT | LINE <sourceIdx> <targetIdx> <strength> | BEACON <cellIdx> <strength> | MESSAGE <text>
-        //  << "BEACON " << sample_cell.index << " 10;"
-        string printstring = "";
-        int max_ants_per_field = my_ants_total / sample_cell.distance_to_home_base;
-        // for (int i = 0; i < sample_cell.route_to_home_base.size(); i++)
+        // check if enough ants to sent to next point
+        // if (target_route.size() < my_ants_total)
         // {
-        //     // printstring = printstring + "BEACON " + to_string(sample_cell.route_to_home_base.at(i)) + " " + to_string(max_ants_per_field) + ";";
-        //     if (i == 0)
+        //     // TODO: increase routes
+        //     // at least one ant available for each cell in route -> route established to home
+        //     // todo: set new sample cell, keep old route
+        //     if (target_route.size() == 0)
         //     {
-        //         printstring = printstring + "BEACON " + to_string(sample_cell.route_to_home_base.at(i)) + " " + to_string(1) + ";";
+        //         target_route = sample_cell.route_to_home_base;
         //     }
         //     else
         //     {
-        //         printstring = printstring + "BEACON " + to_string(sample_cell.route_to_home_base.at(i)) + " " + to_string(sample_cell.route_to_home_base.size() - i) + ";";
+        //         // todo
         //     }
         // }
-        printstring = "LINE " + to_string(my_base) + " " + to_string(sample_cell.index) + " " + to_string(max_ants_per_field);
-        cout << printstring << endl;
+        /* END OF CONFUSION*/
+
+        string printstring = "";
+        int goal_index = sample_cell.route_to_home_base.at(0);
+
+        for (int i = 0; i < target_route.size(); i++)
+        {
+
+            // TODO: MAX value
+            int max_value_to_set = my_ants_total - target_route.size();
+            if (max_value_to_set < 0)
+            {
+                max_value_to_set = 0;
+            }
+            if (i == 0)
+            {
+
+                printstring = printstring + "BEACON " + to_string(target_route.at(i)) + " " + to_string(max_ants_per_field) + ";";
+            }
+            else
+            {
+                printstring = printstring + "BEACON " + to_string(target_route.at(i)) + " " + to_string(max_ants_per_field) + ";";
+
+                // printstring = printstring + "BEACON " + to_string(target_route.at(i)) + " " + to_string(1) + ";";
+            }
+        }
+        // printstring = "LINE " + to_string(my_base) + " " + to_string(sample_cell.index) + " " + to_string(max_ants_per_field);
+        std::cout << printstring << endl;
         // cout << "LINE " << my_base << " " << sample_cell.index << " 10" << endl;
     }
 }
