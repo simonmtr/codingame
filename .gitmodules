@@ -1,0 +1,3 @@
+[submodule "contests/fall-challenge-2026"]
+	path = contests/fall-challenge-2026
+	url = https://github.com/simonmtr/codingame-fall-challenge-2026.git
