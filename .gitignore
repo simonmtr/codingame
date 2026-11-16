@@ -1,0 +1,10 @@
+# compiled binaries
+a.out
+*.o
+*.exe
+*.class
+*.out
+
+.vscode/
+.DS_Store
+__pycache__/
